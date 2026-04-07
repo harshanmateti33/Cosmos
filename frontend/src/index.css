@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+@theme {
+  --color-canvas-bg: #1A1C23;
+  --color-canvas-gridline: #2D303E;
+  
+  --color-user-me: #3B82F6;
+  --color-user-other: #10B981;
+}
+
+@layer base {
+  body {
+    @apply bg-canvas-bg text-white overflow-hidden m-0 p-0 font-sans;
+  }
+}
+
+/* Custom scrollbar for chat */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  @apply bg-gray-600 rounded-full;
+}
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-gray-500;
+}
