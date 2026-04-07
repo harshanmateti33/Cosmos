@@ -64,8 +64,8 @@ io.on("connection", (socket) => {
      users[socket.id] = { 
         userId: socket.id,
         username: username || "Guest",
-        x: Math.floor(Math.random() * 600) + 100, 
-        y: Math.floor(Math.random() * 400) + 100, 
+        x: Math.floor(Math.random() * 200) + 300, // DSA Area approx X
+        y: Math.floor(Math.random() * 200) + 1400, // DSA Area approx Y 
         color: getRandomColor(),
         connections: []
       };
@@ -102,6 +102,23 @@ io.on("connection", (socket) => {
     });
   });
 
+  // Direct Message signaling
+  socket.on("sendDirectMessage", ({ to, message }) => {
+      // Send to recipient
+      io.to(to).emit("receiveDirectMessage", {
+          from: socket.id,
+          message,
+          timestamp: new Date().toISOString()
+      });
+      // Acknowledge back to sender
+      socket.emit("receiveDirectMessage", {
+          from: socket.id,
+          to,
+          message,
+          timestamp: new Date().toISOString()
+      });
+  });
+
   // Broker WebRTC signaling
   socket.on("webrtc_signal", ({ to, type, payload }) => {
     io.to(to).emit("webrtc_signal", {
@@ -117,6 +134,12 @@ io.on("connection", (socket) => {
         delete users[socket.id];
         io.emit("updateUsers", users);
     }
+  });
+
+  // Global Video Call Teleport
+  socket.on("forceGlobalMeeting", () => {
+     // Dev Club coordinates (approximate center/right side)
+     io.emit("teleportToDevClub", { x: 2500, y: 1500 });
   });
 });
 

@@ -1,11 +1,12 @@
 import React, { useEffect, useState, useRef } from "react";
 import { socket } from "../socket";
-import { Send, MessageSquareText } from "lucide-react";
+import { Send, MessageSquareText, Bell } from "lucide-react";
 
 const Chat = ({ connections, users, meId }) => {
   const [msg, setMsg] = useState("");
   const [messages, setMessages] = useState([]);
   const bottomRef = useRef(null);
+  const prevConnectionsRef = useRef(connections);
 
   useEffect(() => {
     const handleRecv = (data) => {
@@ -18,6 +19,38 @@ const Chat = ({ connections, users, meId }) => {
       socket.off("receiveMessage", handleRecv);
     };
   }, []);
+
+  // System messages for connection/disconnection
+  useEffect(() => {
+    const prev = prevConnectionsRef.current;
+    
+    const added = connections.filter(id => !prev.includes(id));
+    const removed = prev.filter(id => !connections.includes(id));
+
+    added.forEach(id => {
+       const u = users[id];
+       if (u) {
+          setMessages(m => [...m, { 
+              type: 'system', 
+              text: `${u.username} entered proximity`
+          }]);
+       }
+    });
+
+    removed.forEach(id => {
+       const u = users[id];
+       // If user disconnected globally, they might not be in `users` anymore, 
+       // but we can try to show their name or fallback to "A user".
+       const name = u ? u.username : "A user";
+       setMessages(m => [...m, { 
+           type: 'system', 
+           text: `${name} left proximity`
+       }]);
+    });
+
+    prevConnectionsRef.current = connections;
+
+  }, [connections, users]);
 
   useEffect(() => {
     // Smooth scroll to bottom on new message
@@ -56,21 +89,33 @@ const Chat = ({ connections, users, meId }) => {
             </div>
         ) : (
             messages.map((m, i) => {
+            
+            if (m.type === 'system') {
+                return (
+                    <div key={`sys-${i}`} className="flex justify-center my-1.5 w-full">
+                        <div className="flex items-center gap-1.5 text-[10px] font-medium bg-gray-800/60 text-gray-400 px-3 py-1 rounded-full border border-gray-700/50">
+                            <Bell size={10} className="text-indigo-400/70" />
+                            {m.text}
+                        </div>
+                    </div>
+                );
+            }
+
             const isSelf = m.isSelf;
             const senderInfo = users[m.from];
             const color = m.color || '#fff';
             
             // Group messages conceptually
-            const showAvatarAndName = i === 0 || messages[i-1].from !== m.from;
+            const showAvatarAndName = i === 0 || messages[i-1]?.from !== m.from || messages[i-1]?.type === 'system';
 
             return (
-                <div key={i} className={`flex ${isSelf ? 'justify-end' : 'justify-start'} group`}>
+                <div key={`msg-${i}`} className={`flex ${isSelf ? 'justify-end' : 'justify-start'} group`}>
                 <div className={`max-w-[85%] flex flex-col gap-1 ${isSelf ? 'items-end' : 'items-start'}`}>
                     
                     {showAvatarAndName && !isSelf && (
                         <span className="text-xs font-semibold text-gray-400 flex items-center gap-2 ml-1 mb-0.5">
                             <span className="w-2.5 h-2.5 rounded-full inline-block shadow-sm" style={{ backgroundColor: color }}></span>
-                            {senderInfo ? `User ${(m.from || "").substring(0,5)}` : "Unknown"}
+                            {senderInfo ? `${senderInfo.username}` : `User ${(m.from || "").substring(0,5)}`}
                         </span>
                     )}
 
